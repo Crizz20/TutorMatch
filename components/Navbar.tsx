@@ -3,8 +3,7 @@
 import { usePathname, useRouter } from 'next/navigation';
 import { useState } from 'react';
 import Link from 'next/link';
-
-const RUTAS_COORDINADOR = ['/tutores', '/historial', '/resultado'];
+import { RUTAS_COORDINADOR } from '@/lib/constantes';
 
 export default function Navbar() {
   const pathname = usePathname();
@@ -25,10 +24,10 @@ export default function Navbar() {
     <li key={href}>
       <Link
         href={href}
-        className={`rounded-lg px-3 py-1.5 text-sm font-medium transition ${
+        className={`inline-block rounded-md px-2.5 py-1.5 text-sm font-semibold transition-colors ${
           pathname === href
-            ? 'bg-indigo-600 text-white'
-            : 'text-slate-400 hover:bg-slate-800 hover:text-slate-100'
+            ? 'text-ink underline decoration-marker decoration-[3px] underline-offset-[6px]'
+            : 'text-muted hover:text-ink'
         }`}
       >
         {label}
@@ -37,16 +36,14 @@ export default function Navbar() {
   );
 
   return (
-    <header className="sticky top-0 z-10 border-b border-slate-800 bg-slate-950/80 backdrop-blur">
+    <header className="sticky top-0 z-10 border-b border-line bg-ground">
       <nav className="mx-auto flex w-full max-w-6xl flex-wrap items-center justify-between gap-2 px-4 py-3 sm:px-6">
         <button
           onClick={() => router.push('/')}
-          className="text-lg font-bold tracking-tight"
+          className="font-display text-xl font-bold tracking-tight"
         >
-          <span className="bg-gradient-to-r from-indigo-400 to-violet-400 bg-clip-text text-transparent">
-            Tutor
-          </span>
-          Match
+          Tutor
+          <span className="ml-0.5 rounded-sm bg-marker px-1">Match</span>
         </button>
 
         {esCoordinador ? (
@@ -57,7 +54,7 @@ export default function Navbar() {
               <button
                 onClick={cerrarSesion}
                 disabled={cerrando}
-                className="rounded-lg border border-slate-700 px-3 py-1.5 text-sm font-medium text-slate-300 transition hover:bg-slate-800 disabled:opacity-50"
+                className="rounded-md border border-ink/25 bg-surface px-3 py-1.5 text-sm font-semibold text-ink transition-colors hover:border-ink/60 hover:bg-white disabled:cursor-not-allowed disabled:opacity-50"
               >
                 {cerrando ? 'Cerrando…' : 'Cerrar sesión'}
               </button>

@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { leerDB, guardarDB } from '@/lib/db';
-import type { BloqueHorario, Modalidad, Solicitud } from '@/lib/types';
+import { validarBloques } from '@/lib/constantes';
+import type { Modalidad, Solicitud } from '@/lib/types';
 
 const MODALIDADES: Array<Modalidad | 'cualquiera'> = [
   'presencial',
@@ -27,18 +28,9 @@ function validarSolicitud(body: unknown): ValidacionSolicitud {
   if (typeof materia !== 'string' || !materia.trim()) {
     return { ok: false, error: 'La materia es obligatoria.' };
   }
-  if (!Array.isArray(bloques) || bloques.length === 0) {
-    return { ok: false, error: 'Debe registrar al menos un bloque de horario.' };
-  }
-  for (const bloque of bloques) {
-    const x = bloque as Record<string, unknown>;
-    if (
-      typeof x?.inicio !== 'number' ||
-      typeof x?.fin !== 'number' ||
-      x.fin <= x.inicio
-    ) {
-      return { ok: false, error: 'Cada bloque debe tener una hora de inicio menor a la de fin.' };
-    }
+  const bloquesV = validarBloques(bloques);
+  if (!bloquesV.ok) {
+    return { ok: false, error: bloquesV.error };
   }
 
   const p = (preferencias ?? {}) as Record<string, unknown>;
@@ -52,7 +44,7 @@ function validarSolicitud(body: unknown): ValidacionSolicitud {
     solicitud: {
       estudiante: estudiante.trim(),
       materia: materia.trim(),
-      bloques: bloques as BloqueHorario[],
+      bloques: bloquesV.bloques,
       preferencias: {
         modalidad: modalidad as Modalidad | 'cualquiera',
         prefiereExperto: Boolean(p.prefiereExperto),

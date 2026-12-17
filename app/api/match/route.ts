@@ -16,7 +16,12 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ error: 'Solicitud no encontrada.' }, { status: 404 });
   }
 
-  const match = evaluarSolicitud(db.tutores, solicitud, db.asignaciones);
+  // Excluye la asignación de esta misma solicitud del conteo de carga para que
+  // el score no cambie al confirmar y recargar la pantalla.
+  const asignacionesCarga = db.asignaciones.filter(
+    (a) => a.solicitudId !== solicitudId,
+  );
+  const match = evaluarSolicitud(db.tutores, solicitud, asignacionesCarga);
   const recomendado = match.recomendado;
   const tutor = recomendado
     ? db.tutores.find((t) => t.id === recomendado.tutorId) ?? null

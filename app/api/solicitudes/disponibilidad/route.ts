@@ -2,7 +2,8 @@ import { NextRequest, NextResponse } from 'next/server';
 import { leerDB } from '@/lib/db';
 import { calcularAlternativas } from '@/lib/alternativas';
 import { calcularSolapaje } from '@/lib/matching';
-import type { BloqueHorario, DisponibilidadRespuesta } from '@/lib/types';
+import { materiaCoincide, validarBloques } from '@/lib/constantes';
+import type { DisponibilidadRespuesta } from '@/lib/types';
 
 /**
  * Endpoint público (estudiante): verifica si hay tutores que dominen la
@@ -13,27 +14,24 @@ export async function POST(req: NextRequest) {
   const body = await req.json().catch(() => null);
   const b = body as Record<string, unknown> | null;
 
-  const bloquesOk =
-    Array.isArray(b?.bloques) &&
-    (b?.bloques as unknown[]).every(
-      (x) =>
-        typeof (x as Record<string, unknown>)?.inicio === 'number' &&
-        typeof (x as Record<string, unknown>)?.fin === 'number',
-    );
-
-  if (!b || typeof b.materia !== 'string' || !b.materia.trim() || !bloquesOk) {
+  if (!b || typeof b.materia !== 'string' || !b.materia.trim()) {
     return NextResponse.json(
       { error: 'Se requiere materia y al menos un bloque de horario válido.' },
       { status: 400 },
     );
   }
 
-  const bloques = b.bloques as BloqueHorario[];
-  const materia = (b.materia as string).trim();
+  const bloquesV = validarBloques(b.bloques);
+  if (!bloquesV.ok) {
+    return NextResponse.json({ error: bloquesV.error }, { status: 400 });
+  }
+
+  const bloques = bloquesV.bloques;
+  const materia = b.materia.trim();
 
   const db = await leerDB();
   const tutoresMateria = db.tutores.filter((t) =>
-    t.materias.some((m) => m.trim().toLowerCase() === materia.toLowerCase()),
+    t.materias.some((m) => materiaCoincide(m, materia)),
   );
 
   // Caso 1: ningún tutor domina la materia.

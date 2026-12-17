@@ -33,7 +33,7 @@ Las capturas se alojan en `docs/screenshots/` (carpeta por crear al preparar la 
 - **Horarios alternativos** (lib/alternativas.ts → `calcularAlternativas`): sugiere los bloques libres más cercanos sin revelar nombres de tutores.
 - **Justificación automática** (lib/matching.ts → `construirJustificacion`) en lenguaje natural.
 - **Historial** de asignaciones y solicitudes pendientes con etiquetas visibles ("Horario ajustado", "Sin tutor compatible").
-- **Persistencia simple** en archivo JSON con datos de ejemplo precargados (8 tutores, 4 solicitudes, 2 asignaciones).
+- **Persistencia simple** en archivo JSON con datos de ejemplo precargados (8 tutores, 4 solicitudes, 1 asignación).
 
 ---
 
@@ -52,6 +52,7 @@ Las capturas se alojan en `docs/screenshots/` (carpeta por crear al preparar la 
 | Variable | Descripción |
 | --- | --- |
 | `ADMIN_PIN` | PIN del coordinador. Si no se define, se usa `admin123` (lib/constantes.ts → `PIN_ADMIN_POR_DEFECTO`). |
+| `SESSION_SECRET` | Secreto para firmar la cookie de sesión del coordinador (HMAC). En desarrollo, si no se define, se usa un secreto de respaldo; en producción es obligatorio. |
 
 > ⚠️ `admin123` es un **PIN de demostración**. Para cambiarlo, copia `.env.example` a `.env.local` y escribe tu PIN:
 > ```
@@ -77,7 +78,7 @@ npm run build
 npm start
 ```
 
-**Datos de ejemplo:** se cargan solos. Al arrancar, lib/db.ts → `leerDB` detecta que `data/db.json` no existe y lo crea con el seed de lib/seed.ts → `crearSeed` (8 tutores, 4 solicitudes, 2 asignaciones). Para restablecerlos en cualquier momento: botón **"Restablecer datos"** en `/historial` (llama a `POST /api/seed`).
+**Datos de ejemplo:** se cargan solos. Al arrancar, lib/db.ts → `leerDB` detecta que `data/db.json` no existe y lo crea con el seed de lib/seed.ts → `crearSeed` (8 tutores, 4 solicitudes, 1 asignación). Para restablecerlos en cualquier momento: botón **"Restablecer datos"** en `/historial` (llama a `POST /api/seed`).
 
 ---
 
@@ -216,7 +217,7 @@ Solicitud de *Lucía Fernández* (s-1): **Cálculo**, Miércoles 15:00–18:00 y
 
 | Tutor | Horario | Experiencia | Preferencias | Carga | **Total** |
 | --- | --- | --- | --- | --- | --- |
-| Ana Torres (t-ana) | 3 h de traslape (Mié 15–18) → 50 | 6 años → 100 | ≥ 3 años → 100 | 1 asignación → 80 | **(1750+2500+2000+1600)/100 = 78.5 → 79** |
+| Ana Torres (t-ana) | 3 h de traslape (Mié 15–18) → 50 | 6 años → 100 | ≥ 3 años → 100 | 0 → 100 | **(1750+2500+2000+2000)/100 = 82.5 → 83** |
 | Javier Ortiz (t-javier) | 3 h (Jue 15–18) → 50 | 4 años → 80 | ≥ 3 años → 100 | 0 → 100 | (1750+2000+2000+2000)/100 = 77.5 → **78** |
 | Luis Gómez (t-luis) | 3 h (Jue 15–18) → 50 | 2 años → 40 | 2/3 años → 67 | 0 → 100 | (1750+1000+1340+2000)/100 = 60.9 → **61** |
 | Carlos Mendoza (t-carlos) | domina Cálculo pero sus bloques (Mar/Jue 8–11, Lun 16–19) no traslapan → **descartado** | — | — | — | — |
@@ -256,7 +257,7 @@ Protección aplicada por `middleware.ts`. "Pública" = sin sesión de coordinado
 ## Seguridad y control de acceso
 
 - **Login con PIN:** `app/api/admin/login/route.ts` → `POST` compara el PIN con `process.env.ADMIN_PIN` (fallback `admin123`, lib/constantes.ts). El PIN **no se guarda** en ningún lado.
-- **Cookie de sesión:** valor `crypto.randomUUID()` (no contiene el PIN), `httpOnly`, `sameSite: 'lax'`, `maxAge` de 8 horas. Cierre de sesión: `DELETE /api/admin/login` la elimina.
+- **Cookie de sesión:** valor `<id>.<hmac_hex>` firmado con HMAC-SHA256 usando `SESSION_SECRET` (lib/auth.ts, Web Crypto), `httpOnly`, `sameSite: 'lax'`, `maxAge` de 8 horas. `middleware.ts` y `GET /api/tutores` recalculan la firma y rechazan cookies falsificadas o vacías. Cierre de sesión: `DELETE /api/admin/login` la elimina.
 - **Middleware** (`middleware.ts`): redirige a `/admin/login` las páginas `/tutores`, `/historial` y `/resultado` sin sesión, y devuelve `401` en `/api/*` no públicas. Las rutas públicas son exactamente: `POST /api/solicitudes`, `GET /api/tutores`, `POST` y `DELETE /api/admin/login`, y `POST /api/solicitudes/disponibilidad`.
 - **Exposición de datos:** el endpoint público de tutores devuelve **solo las materias** (no nombres ni horarios); los horarios alternativos muestran día, rango y modalidad, **nunca el nombre del tutor** (la asignación la decide el coordinador).
 - **Validación de entradas:** todos los `POST` validan tipo y estructura antes de escribir (validadores en `app/api/tutores/route.ts` → `validarTutor` y `app/api/solicitudes/route.ts` → `validarSolicitud`); confirmar una asignación re-verifica compatibilidad real en `app/api/asignaciones/route.ts` → `POST`.
@@ -282,14 +283,14 @@ Protección aplicada por `middleware.ts`. "Pública" = sin sesión de coordinado
 > **Nota:** en el momento de escribir este README **no existe `AUDITORIA.md`** en el repositorio, por lo que no se enlaza. Los hallazgos principales, verificados sobre el código real:
 
 - El PIN por defecto (`admin123`) está en el código fuente (lib/constantes.ts) — aceptable para demo, pero debe cambiarse vía `ADMIN_PIN` antes de cualquier despliegue real.
-- `middleware.ts` valida la **existencia** de la cookie, no su valor: cualquier cookie `admin_session` con cualquier valor abre la sesión (no hay almacén de sesiones server-side).
+- La sesión del coordinador ahora se firma con HMAC-SHA256 (`lib/auth.ts` → `verifySessionCookie`) y se verifica en `middleware.ts` y en `GET /api/tutores`; cualquier cookie falsificada o vacía se rechaza. Requiere definir `SESSION_SECRET` en producción.
 - No hay rate limiting en `POST /api/admin/login` (fuerza bruta del PIN) ni en los endpoints públicos.
 - La cookie no tiene flag `secure` (debería activarse en producción con HTTPS).
 - El matching de materias usa `toLowerCase()` pero no normaliza acentos: "calculo" ≠ "cálculo" (lib/matching.ts → `calcularRanking`).
 - No hay tests (las funciones puras `calcularRanking` y `calcularAlternativas` son fácilmente testeables, pero no hay framework de testing instalado).
 
 **Mejoras priorizadas:**
-1. **Sesiones verificables:** firmar el token de la cookie (HMAC) o guardar sesiones server-side, en lugar de confiar en la mera presencia de la cookie.
+1. **Sesiones verificables (hecho):** la cookie se firma con HMAC (`lib/auth.ts`) y se verifica en middleware y en la ruta de tutores.
 2. **Rate limiting** en el login y en los POST públicos (middleware o librería sin dependencias pesadas).
 3. **Persistencia real** (Postgres + Prisma, ver sección anterior) para despliegue en la nube.
 4. **Normalización de acentos** (`.normalize('NFD')`) en la comparación de materias.
@@ -305,14 +306,10 @@ Protección aplicada por `middleware.ts`. "Pública" = sin sesión de coordinado
 > 1. Como **estudiante**, pido un tutor de Cálculo para miércoles y jueves de 15:00 a 18:00 → se verifica la disponibilidad al instante y la solicitud se guarda.
 > 2. Pruebo el mismo día pero un **sábado** (nadie da Cálculo los sábados) → el sistema propone **horarios alternativos** cercanos, sin revelar tutores; elijo uno y la solicitud queda marcada como 'Horario ajustado'.
 > 3. Pruebo 'Biología Molecular' → nadie la domina, y la solicitud queda pendiente para el coordinador.
-> 4. Como **coordinador** (PIN), abro `/historial`: veo las pendientes con contador y etiquetas; abro el matching de Lucía → Ana Torres con score 79/100, con el **desglose por criterio** y la **justificación** en lenguaje natural; confirmo y la asignación aparece en el historial.
+> 4. Como **coordinador** (PIN), abro `/historial`: veo las pendientes con contador y etiquetas; abro el matching de Lucía → Ana Torres con score 83/100, con el **desglose por criterio** y la **justificación** en lenguaje natural; confirmo y la asignación aparece en el historial.
 >
 > El algoritmo pondera horario (35 %), experiencia (25 %), preferencias (20 %) y balanceo de carga (20 %), con la materia como filtro obligatorio; todos los pesos son ajustables en `lib/matching.ts`. La lógica es pura y testeable, la API está protegida por rol vía middleware, y persiste en un JSON sin base de datos externa."
 
-**Datos de prueba rápidos:** PIN `admin123` · Materia con disponibilidad: *Cálculo*, Miércoles 15–18 · Sin traslape: *Cálculo*, Sábado 10–12 · Sin tutores: *Biología Molecular*.
+**Datos de prueba rápidos:** PIN `admin123`  Materia con disponibilidad: *Cálculo*, Miércoles 15–18  Sin traslape: *Cálculo*, Sábado 10–12  Sin tutores: *Biología Molecular*.
 
 ---
-
-## Licencia
-
-Proyecto de hackathon con fines educativos. Los datos del seed (lib/seed.ts) son ficticios.

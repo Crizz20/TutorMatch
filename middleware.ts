@@ -1,7 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { COOKIE_ADMIN } from './lib/constantes';
-
-const RUTAS_COORDINADOR = ['/tutores', '/historial', '/resultado'];
+import { COOKIE_ADMIN, RUTAS_COORDINADOR } from './lib/constantes';
+import { getSessionSecret, verifySessionCookie } from './lib/auth';
 
 // Rutas de API accesibles sin sesión de coordinador.
 const RUTAS_PUBLICAS: ReadonlyArray<{ ruta: string; metodo: string }> = [
@@ -18,10 +17,14 @@ function esRutaCoordinador(pathname: string): boolean {
   );
 }
 
-export function middleware(request: NextRequest) {
+export async function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
   const metodo = request.method;
-  const tieneSesion = Boolean(request.cookies.get(COOKIE_ADMIN)?.value);
+  const cookie = request.cookies.get(COOKIE_ADMIN)?.value;
+  const secret = getSessionSecret();
+  const tieneSesion = secret
+    ? await verifySessionCookie(cookie, secret)
+    : false;
 
   // Páginas de coordinador: redirigir al login si no hay sesión.
   if (esRutaCoordinador(pathname) && !tieneSesion) {

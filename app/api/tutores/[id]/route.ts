@@ -10,6 +10,15 @@ export async function DELETE(
   if (index === -1) {
     return NextResponse.json({ error: 'Tutor no encontrado.' }, { status: 404 });
   }
+  if (db.asignaciones.some((a) => a.tutorId === params.id)) {
+    return NextResponse.json(
+      {
+        error:
+          'No se puede eliminar un tutor con asignaciones registradas. Reasígnalas o restablece los datos primero.',
+      },
+      { status: 409 },
+    );
+  }
   db.tutores.splice(index, 1);
   await guardarDB(db);
   return NextResponse.json({ ok: true });

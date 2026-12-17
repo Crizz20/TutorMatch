@@ -15,15 +15,6 @@ type TutorConCarga = Tutor & { asignacionesActivas: number };
 const NIVELES: NivelExperiencia[] = ['junior', 'intermedio', 'avanzado', 'experto'];
 const MODALIDADES: Modalidad[] = ['presencial', 'virtual', 'ambos'];
 
-const colorNivel = (nivel: NivelExperiencia) =>
-  nivel === 'experto'
-    ? 'bg-violet-900/60 text-violet-300'
-    : nivel === 'avanzado'
-      ? 'bg-indigo-900/60 text-indigo-300'
-      : nivel === 'intermedio'
-        ? 'bg-amber-900/60 text-amber-300'
-        : 'bg-slate-800 text-slate-300';
-
 export default function TutoresPage() {
   const [tutores, setTutores] = useState<TutorConCarga[]>([]);
   const [nombre, setNombre] = useState('');
@@ -93,19 +84,18 @@ export default function TutoresPage() {
   return (
     <div className="space-y-8">
       <div>
-        <h1 className="text-3xl font-extrabold tracking-tight">Registro de tutores</h1>
-        <p className="text-slate-400">
-          {tutores.length} tutor(es) registrado(s)
-        </p>
+        <h1 className="text-3xl sm:text-4xl">Registro de tutores</h1>
+        <p className="mt-1 text-muted">{tutores.length} tutor(es) registrado(s)</p>
       </div>
 
       <div className="grid gap-8 lg:grid-cols-5">
-        {/* Formulario */}
-        <form onSubmit={submit} className="card space-y-4 lg:col-span-2">
-          <h2 className="text-lg font-bold">Nuevo tutor</h2>
+        <form onSubmit={submit} className="card h-fit space-y-5 lg:col-span-2">
+          <h2 className="text-xl">Nuevo tutor</h2>
 
           <div>
-            <label className="label" htmlFor="nombre">Nombre</label>
+            <label className="label" htmlFor="nombre">
+              Nombre
+            </label>
             <input
               id="nombre"
               className="input"
@@ -132,18 +122,22 @@ export default function TutoresPage() {
 
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="label" htmlFor="anios">Años de experiencia</label>
+              <label className="label" htmlFor="anios">
+                Años de experiencia
+              </label>
               <input
                 id="anios"
                 type="number"
                 min={0}
-                className="input"
+                className="input tnum font-mono"
                 value={anios}
                 onChange={(e) => setAnios(Number(e.target.value))}
               />
             </div>
             <div>
-              <label className="label" htmlFor="nivel">Nivel</label>
+              <label className="label" htmlFor="nivel">
+                Nivel
+              </label>
               <select
                 id="nivel"
                 className="input"
@@ -160,7 +154,9 @@ export default function TutoresPage() {
           </div>
 
           <div>
-            <label className="label" htmlFor="modalidad">Modalidad</label>
+            <label className="label" htmlFor="modalidad">
+              Modalidad
+            </label>
             <select
               id="modalidad"
               className="input"
@@ -175,75 +171,79 @@ export default function TutoresPage() {
             </select>
           </div>
 
-          <div>
+          <div className="border-t border-line pt-5">
             <span className="label">Disponibilidad</span>
             <BloqueHorarioForm bloques={bloques} onChange={setBloques} />
           </div>
 
-          {error && <p className="rounded-lg bg-rose-950 px-3 py-2 text-sm text-rose-300">{error}</p>}
-          {ok && <p className="rounded-lg bg-emerald-950 px-3 py-2 text-sm text-emerald-300">Tutor registrado correctamente.</p>}
+          {error && (
+            <p className="rounded-md border border-seal/30 bg-seal/10 px-3 py-2 text-sm text-seal">
+              {error}
+            </p>
+          )}
+          {ok && (
+            <p className="rounded-md border border-pine/30 bg-pine/10 px-3 py-2 text-sm text-pine">
+              Tutor registrado correctamente.
+            </p>
+          )}
 
-          <button type="submit" className="btn w-full">Registrar tutor</button>
+          <button type="submit" className="btn w-full">
+            Registrar tutor
+          </button>
         </form>
 
-        {/* Lista */}
-        <div className="space-y-4 lg:col-span-3">
+        <div className="lg:col-span-3">
+          <h2 className="mb-2 border-b border-line pb-3 text-2xl">
+            Tutores registrados
+          </h2>
           {tutores.length === 0 ? (
-            <div className="card text-center text-slate-400">
+            <p className="border-b border-line py-6 text-sm text-muted">
               Aún no hay tutores. Registra el primero con el formulario.
-            </div>
+            </p>
           ) : (
-            tutores.map((t) => (
-              <article key={t.id} className="card">
-                <div className="flex flex-wrap items-start justify-between gap-3">
-                  <div>
-                    <div className="flex flex-wrap items-center gap-2">
-                      <h3 className="font-bold">{t.nombre}</h3>
-                      <span className={`rounded-full px-2.5 py-0.5 text-xs font-medium capitalize ${colorNivel(t.nivel)}`}>
-                        {t.nivel}
-                      </span>
-                      <span className="rounded-full bg-slate-800 px-2.5 py-0.5 text-xs text-slate-300">
+            <div className="border-t border-line">
+              {tutores.map((t) => (
+                <article key={t.id} className="border-b border-line py-5">
+                  <div className="flex flex-wrap items-start justify-between gap-3">
+                    <div className="min-w-0">
+                      <h3 className="text-lg font-bold">{t.nombre}</h3>
+                      <p className="mt-0.5 text-sm text-muted">
+                        {t.aniosExperiencia} año(s) de experiencia · nivel{' '}
+                        <span className="capitalize">{t.nivel}</span> ·{' '}
                         {t.modalidad}
-                      </span>
+                      </p>
                     </div>
-                    <p className="mt-1 text-sm text-slate-400">
-                      {t.aniosExperiencia} año(s) de experiencia
-                    </p>
+                    <div className="flex items-center gap-3">
+                      <span
+                        className={`whitespace-nowrap text-xs font-semibold ${
+                          t.asignacionesActivas === 0
+                            ? 'text-pine'
+                            : 'text-ochre'
+                        }`}
+                      >
+                        {t.asignacionesActivas === 0
+                          ? 'Sin carga'
+                          : `${t.asignacionesActivas} asignación(es) activa(s)`}
+                      </span>
+                      <button
+                        onClick={() => eliminar(t.id)}
+                        className="rounded-md border border-seal/30 px-2.5 py-1 text-xs font-semibold text-seal transition-colors hover:bg-seal hover:text-white"
+                      >
+                        Eliminar
+                      </button>
+                    </div>
                   </div>
-                  <div className="flex items-center gap-2">
-                    <span
-                      className={`rounded-full px-2.5 py-0.5 text-xs font-medium ${
-                        t.asignacionesActivas === 0
-                          ? 'bg-emerald-900/60 text-emerald-300'
-                          : 'bg-amber-900/60 text-amber-300'
-                      }`}
-                    >
-                      {t.asignacionesActivas === 0
-                        ? 'sin carga'
-                        : `${t.asignacionesActivas} asignación(es) activa(s)`}
-                    </span>
-                    <button
-                      onClick={() => eliminar(t.id)}
-                      className="rounded-lg border border-rose-800 px-2.5 py-1 text-xs text-rose-400 transition hover:bg-rose-950"
-                    >
-                      Eliminar
-                    </button>
-                  </div>
-                </div>
 
-                <div className="mt-3 flex flex-wrap gap-2">
-                  {t.materias.map((m) => (
-                    <span key={m} className="rounded-full bg-indigo-950 px-3 py-1 text-xs font-medium text-indigo-300">
-                      {m}
-                    </span>
-                  ))}
-                </div>
-
-                <p className="mt-3 text-xs text-slate-500">
-                  {descripcionHorarios(t.bloques)}
-                </p>
-              </article>
-            ))
+                  <p className="mt-2 text-sm">
+                    <span className="text-muted">Materias: </span>
+                    {t.materias.join(', ')}
+                  </p>
+                  <p className="tnum mt-1 font-mono text-xs text-muted">
+                    {descripcionHorarios(t.bloques)}
+                  </p>
+                </article>
+              ))}
+            </div>
           )}
         </div>
       </div>

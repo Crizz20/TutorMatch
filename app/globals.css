@@ -2,28 +2,67 @@
 @tailwind components;
 @tailwind utilities;
 
+@layer base {
+  html {
+    scroll-behavior: smooth;
+  }
+
+  body {
+    @apply bg-ground text-ink antialiased;
+  }
+
+  h1,
+  h2 {
+    @apply font-display font-bold tracking-tight;
+  }
+
+  ::selection {
+    background-color: #e7b53f;
+    color: #17201c;
+  }
+
+  :focus-visible {
+    outline: 2px solid #1c4e66;
+    outline-offset: 2px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    html {
+      scroll-behavior: auto;
+    }
+
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+}
+
 @layer components {
   .btn {
-    @apply rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-indigo-500 disabled:cursor-not-allowed disabled:opacity-50;
+    @apply inline-flex items-center justify-center gap-2 rounded-md bg-action px-4 py-2 text-sm font-bold text-white transition-colors hover:bg-action-hover disabled:cursor-not-allowed disabled:opacity-50;
   }
+
   .btn-secondary {
-    @apply rounded-lg border border-slate-700 px-4 py-2 text-sm font-semibold text-slate-200 transition hover:bg-slate-800;
+    @apply inline-flex items-center justify-center gap-2 rounded-md border border-ink/25 bg-surface px-4 py-2 text-sm font-semibold text-ink transition-colors hover:border-ink/60 hover:bg-white disabled:cursor-not-allowed disabled:opacity-50;
   }
+
   .input {
-    @apply w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-sm text-slate-100 placeholder-slate-500 focus:border-indigo-500 focus:outline-none;
+    @apply w-full rounded-md border border-line bg-white px-3 py-2 text-sm text-ink placeholder:text-muted focus:border-action focus:outline-none focus-visible:ring-2 focus-visible:ring-action/30;
   }
+
   .label {
-    @apply mb-1 block text-sm font-medium text-slate-300;
+    @apply mb-1.5 block text-sm font-semibold text-ink;
   }
+
   .card {
-    @apply rounded-2xl border border-slate-800 bg-slate-900 p-6;
+    @apply rounded-lg border border-line bg-surface p-5 sm:p-6;
   }
-}
 
-html {
-  scroll-behavior: smooth;
-}
-
-body {
-  background-color: #020617;
+  .tnum {
+    font-variant-numeric: tabular-nums;
+  }
 }

@@ -1,7 +1,7 @@
 import type { Asignacion, DB, Solicitud, Tutor } from './types';
 
 /**
- * Datos de ejemplo: 8 tutores variados, 4 solicitudes y 2 asignaciones
+ * Datos de ejemplo: 8 tutores variados, 4 solicitudes y 1 asignación
  * (para que el balanceo de carga y el historial sean visibles en la demo).
  */
 export function crearSeed(): DB {
@@ -126,7 +126,7 @@ export function crearSeed(): DB {
       ],
       preferencias: { modalidad: 'cualquiera', prefiereExperto: true },
       creadaEn: ahora,
-      asignacionId: 'a-1',
+      asignacionId: null,
     },
     {
       id: 's-2',
@@ -163,16 +163,6 @@ export function crearSeed(): DB {
   ];
 
   const asignaciones: Asignacion[] = [
-    {
-      id: 'a-1',
-      solicitudId: 's-1',
-      tutorId: 't-ana',
-      estudiante: 'Lucía Fernández',
-      materia: 'Cálculo',
-      tutorNombre: 'Ana Torres',
-      score: 83,
-      creadaEn: ahora,
-    },
     {
       id: 'a-2',
       solicitudId: 's-2',

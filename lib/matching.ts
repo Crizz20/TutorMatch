@@ -1,12 +1,14 @@
 import type {
   Asignacion,
   BloqueHorario,
+  DiaSemana,
   MatchResultado,
   PreferenciasEstudiante,
   ResultadoMatch,
   Solicitud,
   Tutor,
 } from './types';
+import { materiaCoincide } from './constantes';
 
 /**
  * PESOS DEL ALGORITMO (deben sumar 100). Ajustables aquí.
@@ -34,15 +36,45 @@ export interface Solapaje {
   bloques: number;
 }
 
+/** Une intervalos solapados o contiguos de un mismo día para no contarlos dos veces. */
+function unirIntervalos(bloques: BloqueHorario[]): BloqueHorario[] {
+  const porDia = new Map<DiaSemana, Array<{ inicio: number; fin: number }>>();
+  for (const b of bloques) {
+    if (b.fin <= b.inicio) continue;
+    const lista = porDia.get(b.dia) ?? [];
+    lista.push({ inicio: b.inicio, fin: b.fin });
+    porDia.set(b.dia, lista);
+  }
+
+  const resultado: BloqueHorario[] = [];
+  for (const [dia, lista] of Array.from(porDia.entries())) {
+    lista.sort((a, b) => a.inicio - b.inicio || a.fin - b.fin);
+    let actual = { ...lista[0] };
+    for (let i = 1; i < lista.length; i += 1) {
+      const siguiente = lista[i];
+      if (siguiente.inicio <= actual.fin) {
+        actual.fin = Math.max(actual.fin, siguiente.fin);
+      } else {
+        resultado.push({ dia, ...actual });
+        actual = { ...siguiente };
+      }
+    }
+    resultado.push({ dia, ...actual });
+  }
+  return resultado;
+}
+
 /** Calcula el traslape total (en horas y bloques) entre dos disponibilidades. */
 export function calcularSolapaje(
   a: BloqueHorario[],
   b: BloqueHorario[],
 ): Solapaje {
+  const normA = unirIntervalos(a);
+  const normB = unirIntervalos(b);
   let horas = 0;
   let bloques = 0;
-  for (const ba of a) {
-    for (const bb of b) {
+  for (const ba of normA) {
+    for (const bb of normB) {
       if (ba.dia !== bb.dia) continue;
       const inicio = Math.max(ba.inicio, bb.inicio);
       const fin = Math.min(ba.fin, bb.fin);
@@ -56,7 +88,10 @@ export function calcularSolapaje(
 }
 
 function horasTotales(bloques: BloqueHorario[]): number {
-  return bloques.reduce((acc, b) => acc + Math.max(0, b.fin - b.inicio), 0);
+  return unirIntervalos(bloques).reduce(
+    (acc, b) => acc + Math.max(0, b.fin - b.inicio),
+    0,
+  );
 }
 
 export function descripcionHorarios(bloques: BloqueHorario[]): string {
@@ -120,13 +155,10 @@ export function calcularRanking(
   solicitud: Pick<Solicitud, 'materia' | 'bloques' | 'preferencias'>,
   asignaciones: Asignacion[],
 ): ResultadoMatch[] {
-  const materia = solicitud.materia.trim().toLowerCase();
   const totalHorasEstudiante = horasTotales(solicitud.bloques);
 
   return tutores
-    .filter((t) =>
-      t.materias.some((m) => m.trim().toLowerCase() === materia),
-    )
+    .filter((t) => t.materias.some((m) => materiaCoincide(m, solicitud.materia)))
     .map((tutor) => {
       const solapaje = calcularSolapaje(tutor.bloques, solicitud.bloques);
       const carga = asignaciones.filter((a) => a.tutorId === tutor.id).length;
@@ -242,9 +274,7 @@ export function evaluarSolicitud(
 
   const ranking = calcularRanking(tutores, solicitud, asignaciones);
   const conMateria = tutores.filter((t) =>
-    t.materias.some(
-      (m) => m.trim().toLowerCase() === solicitud.materia.trim().toLowerCase(),
-    ),
+    t.materias.some((m) => materiaCoincide(m, solicitud.materia)),
   );
 
   if (conMateria.length === 0) {

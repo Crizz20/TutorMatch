@@ -19,7 +19,6 @@ const claveAlternativa = (a: AlternativaHorario) =>
 export default function SolicitudPage() {
   const router = useRouter();
 
-  // Datos del formulario (se conservan al cambiar de vista)
   const [estudiante, setEstudiante] = useState('');
   const [materia, setMateria] = useState('');
   const [materiasExistentes, setMateriasExistentes] = useState<string[]>([]);
@@ -31,7 +30,6 @@ export default function SolicitudPage() {
   );
   const [prefiereExperto, setPrefiereExperto] = useState(true);
 
-  // Estado del flujo
   const [vista, setVista] = useState<Vista>('form');
   const [alternativas, setAlternativas] = useState<AlternativaHorario[]>([]);
   const [seleccion, setSeleccion] = useState<AlternativaHorario[]>([]);
@@ -54,27 +52,33 @@ export default function SolicitudPage() {
     setEnviando(true);
     setError(null);
 
-    const res = await fetch('/api/solicitudes', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        estudiante,
-        materia,
-        bloques: bloquesFinales,
-        preferencias: { modalidad, prefiereExperto },
-        horarioAjustado,
-      }),
-    });
+    try {
+      const res = await fetch('/api/solicitudes', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          estudiante,
+          materia,
+          bloques: bloquesFinales,
+          preferencias: { modalidad, prefiereExperto },
+          horarioAjustado,
+        }),
+      });
 
-    setEnviando(false);
+      if (!res.ok) {
+        const cuerpo = await res.json().catch(() => ({}));
+        setError(cuerpo.error ?? 'Error al crear la solicitud.');
+        return;
+      }
 
-    if (!res.ok) {
-      const cuerpo = await res.json().catch(() => ({}));
-      setError(cuerpo.error ?? 'Error al crear la solicitud.');
-      return;
+      router.push('/solicitud/enviada');
+    } catch {
+      setError(
+        'No se pudo conectar con el servidor. Revisa tu conexión e inténtalo de nuevo.',
+      );
+    } finally {
+      setEnviando(false);
     }
-
-    router.push('/solicitud/enviada');
   };
 
   const enviar = async (e: React.FormEvent) => {
@@ -82,39 +86,41 @@ export default function SolicitudPage() {
     setError(null);
     setEnviando(true);
 
-    // 1. Verificar disponibilidad antes de guardar
-    const res = await fetch('/api/solicitudes/disponibilidad', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ materia, bloques }),
-    });
+    try {
+      const res = await fetch('/api/solicitudes/disponibilidad', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ materia, bloques }),
+      });
 
-    setEnviando(false);
+      if (!res.ok) {
+        const cuerpo = await res.json().catch(() => ({}));
+        setError(cuerpo.error ?? 'Error al verificar la disponibilidad.');
+        return;
+      }
 
-    if (!res.ok) {
-      const cuerpo = await res.json().catch(() => ({}));
-      setError(cuerpo.error ?? 'Error al verificar la disponibilidad.');
-      return;
+      const data: DisponibilidadRespuesta = await res.json();
+
+      if (data.disponible) {
+        await crearSolicitud(bloques, false);
+        return;
+      }
+
+      if (data.motivo === 'sin-horario' && data.alternativas.length > 0) {
+        setAlternativas(data.alternativas);
+        setSeleccion([]);
+        setVista('alternativas');
+        return;
+      }
+
+      setVista('sin-tutores');
+    } catch {
+      setError(
+        'No se pudo conectar con el servidor. Revisa tu conexión e inténtalo de nuevo.',
+      );
+    } finally {
+      setEnviando(false);
     }
-
-    const data: DisponibilidadRespuesta = await res.json();
-
-    // 2a. Hay tutores compatibles: se guarda y se confirma
-    if (data.disponible) {
-      await crearSolicitud(bloques, false);
-      return;
-    }
-
-    // 2b. Hay tutores para la materia, pero no en ese horario
-    if (data.motivo === 'sin-horario' && data.alternativas.length > 0) {
-      setAlternativas(data.alternativas);
-      setSeleccion([]);
-      setVista('alternativas');
-      return;
-    }
-
-    // 2c. Nadie domina la materia (o no hay horarios libres)
-    setVista('sin-tutores');
   };
 
   const alternarSeleccion = (alt: AlternativaHorario) => {
@@ -126,15 +132,12 @@ export default function SolicitudPage() {
     );
   };
 
-  /* ---------- Vista: formulario ---------- */
   if (vista === 'form') {
     return (
       <div className="mx-auto max-w-2xl">
-        <div className="mb-8">
-          <h1 className="text-3xl font-extrabold tracking-tight">
-            Solicitud de tutoría
-          </h1>
-          <p className="text-slate-400">
+        <div className="mb-7">
+          <h1 className="text-3xl sm:text-4xl">Solicitud de tutoría</h1>
+          <p className="mt-1 text-muted">
             Describe qué necesitas; el coordinador te asignará el tutor más
             compatible.
           </p>
@@ -173,17 +176,17 @@ export default function SolicitudPage() {
                 <option key={m} value={m} />
               ))}
             </datalist>
-            <p className="mt-1 text-xs text-slate-500">
+            <p className="tnum mt-1.5 text-xs text-muted">
               Solo se recomendarán tutores que dominen esta materia.
             </p>
           </div>
 
-          <div>
+          <div className="border-t border-line pt-5">
             <span className="label">Tu disponibilidad</span>
             <BloqueHorarioForm bloques={bloques} onChange={setBloques} />
           </div>
 
-          <div className="grid gap-4 rounded-xl border border-slate-800 p-4 sm:grid-cols-2">
+          <div className="grid gap-4 border-t border-line pt-5 sm:grid-cols-2">
             <div>
               <label className="label" htmlFor="pref-modalidad">
                 Preferencia de modalidad
@@ -204,23 +207,23 @@ export default function SolicitudPage() {
             <label className="flex cursor-pointer items-center gap-2 self-end pb-1">
               <input
                 type="checkbox"
-                className="h-4 w-4 rounded border-slate-700 accent-indigo-600"
+                className="h-4 w-4 rounded border-line accent-action"
                 checked={prefiereExperto}
                 onChange={(e) => setPrefiereExperto(e.target.checked)}
               />
-              <span className="text-sm text-slate-300">
+              <span className="text-sm text-ink">
                 Prefiero un tutor con experiencia (3+ años)
               </span>
             </label>
           </div>
 
           {error && (
-            <p className="rounded-lg bg-rose-950 px-3 py-2 text-sm text-rose-300">
+            <p className="rounded-md border border-seal/30 bg-seal/10 px-3 py-2 text-sm text-seal">
               {error}
             </p>
           )}
 
-          <button type="submit" disabled={enviando} className="btn w-full py-3 text-base">
+          <button type="submit" disabled={enviando} className="btn w-full py-2.5">
             {enviando ? 'Verificando…' : 'Enviar solicitud'}
           </button>
         </form>
@@ -228,15 +231,12 @@ export default function SolicitudPage() {
     );
   }
 
-  /* ---------- Vista: horarios alternativos ---------- */
   if (vista === 'alternativas') {
     return (
-      <div className="mx-auto max-w-2xl space-y-6">
-        <div className="card border-amber-700 bg-amber-950/20">
-          <h1 className="text-2xl font-bold">
-            No hay tutores disponibles en tu horario
-          </h1>
-          <p className="mt-2 text-slate-300">
+      <div className="mx-auto max-w-2xl space-y-5">
+        <div className="rounded-lg border border-marker bg-marker/20 p-5">
+          <h1 className="text-2xl">No hay tutores disponibles en tu horario</h1>
+          <p className="mt-2 text-ink">
             Pero estas son las opciones más cercanas. Elige una o varias:
           </p>
         </div>
@@ -251,20 +251,22 @@ export default function SolicitudPage() {
                 type="button"
                 key={claveAlternativa(alt)}
                 onClick={() => alternarSeleccion(alt)}
-                className={`card text-left transition ${
+                className={`rounded-lg border p-4 text-left transition-colors ${
                   sel
-                    ? 'border-indigo-500 bg-indigo-950/40'
-                    : 'hover:border-slate-600'
+                    ? 'border-ink bg-marker/40'
+                    : 'border-line bg-surface hover:border-ink/50'
                 }`}
               >
-                <p className="font-bold">{alt.dia}</p>
-                <p className="mt-1 text-sm text-slate-300">
+                <p className="font-display text-lg font-bold">{alt.dia}</p>
+                <p className="tnum mt-1 font-mono text-sm">
                   {alt.inicio}:00 – {alt.fin}:00
                 </p>
-                <span className="mt-3 inline-block rounded-full bg-slate-800 px-2.5 py-0.5 text-xs text-slate-300">
-                  {alt.modalidad}
-                </span>
-                <p className="mt-3 text-xs font-medium text-indigo-300">
+                <p className="mt-1 text-xs text-muted">{alt.modalidad}</p>
+                <p
+                  className={`mt-3 text-xs font-semibold ${
+                    sel ? 'text-ink' : 'text-action'
+                  }`}
+                >
                   {sel ? 'Seleccionado' : 'Toca para seleccionar'}
                 </p>
               </button>
@@ -273,7 +275,7 @@ export default function SolicitudPage() {
         </div>
 
         {error && (
-          <p className="rounded-lg bg-rose-950 px-3 py-2 text-sm text-rose-300">
+          <p className="rounded-md border border-seal/30 bg-seal/10 px-3 py-2 text-sm text-seal">
             {error}
           </p>
         )}
@@ -305,19 +307,18 @@ export default function SolicitudPage() {
     );
   }
 
-  /* ---------- Vista: sin tutores para la materia ---------- */
   return (
     <div className="mx-auto max-w-xl">
-      <div className="card border-rose-800 bg-rose-950/20 text-center">
-        <h1 className="text-2xl font-bold">
+      <div className="card border-seal/40">
+        <h1 className="text-2xl">
           Por ahora no tenemos tutores para esta materia
         </h1>
-        <p className="mt-3 text-slate-300">
+        <p className="mt-3 text-muted">
           No hay tutores que dominen &quot;{materia}&quot; con horarios
-          compatibles. Puedes dejar tu solicitud como pendiente: el
-          coordinador la revisará y podrá registrar más tutores.
+          compatibles. Puedes dejar tu solicitud como pendiente: el coordinador
+          la revisará y podrá registrar más tutores.
         </p>
-        <div className="mt-6 flex flex-wrap justify-center gap-3">
+        <div className="mt-5 flex flex-wrap gap-3">
           <button
             onClick={() => crearSolicitud(bloques, false)}
             disabled={enviando}

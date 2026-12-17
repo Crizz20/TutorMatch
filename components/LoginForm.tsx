@@ -36,14 +36,11 @@ export default function LoginForm({ desde }: Props) {
   };
 
   return (
-    <div className="mx-auto max-w-sm pt-16">
-      <form onSubmit={enviar} className="card space-y-4">
-        <div className="text-center">
-          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-violet-900/60 text-xl text-violet-300">
-            🔒
-          </div>
-          <h1 className="mt-3 text-xl font-bold">Acceso coordinador</h1>
-          <p className="mt-1 text-sm text-slate-400">
+    <div className="mx-auto max-w-sm pt-10">
+      <form onSubmit={enviar} className="card space-y-5">
+        <div>
+          <h1 className="text-2xl">Acceso coordinador</h1>
+          <p className="mt-1 text-sm text-muted">
             Ingresa el PIN de administrador para continuar.
           </p>
         </div>
@@ -65,7 +62,7 @@ export default function LoginForm({ desde }: Props) {
         </div>
 
         {error && (
-          <p className="rounded-lg bg-rose-950 px-3 py-2 text-sm text-rose-300">
+          <p className="rounded-md border border-seal/30 bg-seal/10 px-3 py-2 text-sm text-seal">
             {error}
           </p>
         )}
@@ -76,7 +73,7 @@ export default function LoginForm({ desde }: Props) {
 
         <Link
           href="/"
-          className="block text-center text-sm text-slate-400 transition hover:text-slate-200"
+          className="block text-center text-sm text-muted underline underline-offset-4 transition-colors hover:text-ink"
         >
           Volver al inicio
         </Link>

@@ -21,7 +21,7 @@ export default function BloqueHorarioForm({ bloques, onChange }: Props) {
   };
 
   const inputClass =
-    'rounded-lg border border-slate-700 bg-slate-900 px-2 py-1.5 text-sm text-slate-100 focus:border-indigo-500 focus:outline-none';
+    'rounded-md border border-line bg-white px-2 py-1.5 text-sm text-ink focus:border-action focus:outline-none focus-visible:ring-2 focus-visible:ring-action/30';
 
   return (
     <div className="space-y-2">
@@ -33,6 +33,7 @@ export default function BloqueHorarioForm({ bloques, onChange }: Props) {
               actualizar(i, { dia: e.target.value as BloqueHorario['dia'] })
             }
             className={inputClass}
+            aria-label="Día"
           >
             {DIAS_SEMANA.map((d) => (
               <option key={d} value={d}>
@@ -46,37 +47,39 @@ export default function BloqueHorarioForm({ bloques, onChange }: Props) {
             max={23}
             value={b.inicio}
             onChange={(e) => actualizar(i, { inicio: Number(e.target.value) })}
-            className={`${inputClass} w-16`}
+            className={`${inputClass} tnum w-16 font-mono`}
             aria-label="Hora de inicio"
           />
-          <span className="text-xs text-slate-500">:00 a</span>
+          <span className="text-xs text-muted">:00 a</span>
           <input
             type="number"
             min={1}
             max={24}
             value={b.fin}
             onChange={(e) => actualizar(i, { fin: Number(e.target.value) })}
-            className={`${inputClass} w-16`}
+            className={`${inputClass} tnum w-16 font-mono`}
             aria-label="Hora de fin"
           />
-          <span className="text-xs text-slate-500">:00</span>
+          <span className="text-xs text-muted">:00</span>
           <button
             type="button"
             onClick={() => eliminar(i)}
-            className="ml-1 rounded-lg border border-rose-800 px-2 py-1 text-xs text-rose-400 transition hover:bg-rose-950"
+            className="ml-1 rounded-md border border-seal/30 px-2 py-1 text-xs font-semibold text-seal transition-colors hover:bg-seal hover:text-white"
             aria-label="Eliminar bloque"
           >
-            ✕
+            ×
           </button>
           {b.fin <= b.inicio && (
-            <span className="text-xs text-rose-400">La hora de fin debe ser mayor a la de inicio.</span>
+            <span className="text-xs font-medium text-seal">
+              La hora de fin debe ser mayor a la de inicio.
+            </span>
           )}
         </div>
       ))}
       <button
         type="button"
         onClick={agregar}
-        className="rounded-lg border border-dashed border-slate-600 px-3 py-1.5 text-xs font-medium text-slate-300 transition hover:border-indigo-500 hover:text-indigo-300"
+        className="rounded-md border border-dashed border-ink/30 px-3 py-1.5 text-xs font-semibold text-ink transition-colors hover:border-action hover:text-action"
       >
         + Agregar bloque de horario
       </button>

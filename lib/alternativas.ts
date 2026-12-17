@@ -1,4 +1,5 @@
 import { calcularSolapaje } from './matching';
+import { materiaCoincide } from './constantes';
 import { DIAS_SEMANA } from './types';
 import type {
   AlternativaHorario,
@@ -32,10 +33,8 @@ export function calcularAlternativas(
   materia: string,
   bloquesEstudiante: BloqueHorario[],
 ): AlternativaHorario[] {
-  const materiaLC = materia.trim().toLowerCase();
-
   const tutoresMateria = tutores.filter((t) =>
-    t.materias.some((m) => m.trim().toLowerCase() === materiaLC),
+    t.materias.some((m) => materiaCoincide(m, materia)),
   );
 
   // Agrupa bloques libres por día + rango horario (elimina duplicados).
